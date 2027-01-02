@@ -116,19 +116,19 @@ The training archive `100_whole_foods.zip` and final split manifests are absent 
 
 ## AI Model Methodology
 
-Both recognition routes use the same binary food check, then run one classifier on the whole image. The [Python label list](main.py), [camera class file](model/realtime_food_recognition_100_foods_classes.txt), and [ONNX export](model/realtime_food_recognition_100_foods.onnx) agree on **100 distinct labels in the same order**. Both food classifiers have 100 outputs.
+Both recognition routes use the same binary food check, then run one classifier on the whole image. The [Python label list](main.py), [camera class file](model/realtime_food_recognition_100_foods_classes.txt), and [ONNX export](https://huggingface.co/PaingLinHtike/nutrify-models/blob/main/model/realtime_food_recognition_100_foods.onnx) agree on **100 distinct labels in the same order**. Both food classifiers have 100 outputs.
 
 | Stage | Shipped model | Processing in `main.py` |
 | --- | --- | --- |
-| Food check | [EfficientNetV2S](model/food_or_not_food_detector_v2.keras) | Resize RGB to 224 × 224 and divide pixels by 255. A single sigmoid score below **0.5** stops classification. |
-| Gallery upload | [EfficientNetV2B0](model/food-100-version.keras) | Resize RGB to 380 × 380. Pass pixel values to Keras without an extra division by 255. Global average pooling and a 100-unit softmax produce the class scores. |
-| Camera frame | [YOLO11s-cls checkpoint](model/realtime_food_recognition_100_foods.pt) exported to ONNX | Resize RGB to 224 × 224, divide by 255, and arrange the input as `[1, 3, 224, 224]`. ONNX Runtime returns scores for the full frame. |
+| Food check | [EfficientNetV2S](https://huggingface.co/PaingLinHtike/nutrify-models/blob/main/model/food_or_not_food_detector_v2.keras) | Resize RGB to 224 × 224 and divide pixels by 255. A single sigmoid score below **0.5** stops classification. |
+| Gallery upload | [EfficientNetV2B0](https://huggingface.co/PaingLinHtike/nutrify-models/blob/main/model/food-100-version.keras) | Resize RGB to 380 × 380. Pass pixel values to Keras without an extra division by 255. Global average pooling and a 100-unit softmax produce the class scores. |
+| Camera frame | [YOLO11s-cls checkpoint](https://huggingface.co/PaingLinHtike/nutrify-models/blob/main/model/realtime_food_recognition_100_foods.pt) exported to ONNX | Resize RGB to 224 × 224, divide by 255, and arrange the input as `[1, 3, 224, 224]`. ONNX Runtime returns scores for the full frame. |
 
 The [upload notebook](notebooks/00_food_vision_100_food_model_test.ipynb) freezes the pretrained backbone and trains a classification head. The camera notebook fine-tunes `yolo11s-cls.pt` using folder labels. Neither route estimates weight or draws bounding boxes. The backend calculates its 0–10 health score from nutrition values using rules in `calculate_health_score()`.
 
 ## Model Performance
 
-**YOLO11s-cls validation only.** The [PyTorch checkpoint](model/realtime_food_recognition_100_foods.pt) records these values in `train_metrics` with `split` set to `val`. They match epoch 34 in `train_results`.
+**YOLO11s-cls validation only.** The [PyTorch checkpoint](https://huggingface.co/PaingLinHtike/nutrify-models/blob/main/model/realtime_food_recognition_100_foods.pt) records these values in `train_metrics` with `split` set to `val`. They match epoch 34 in `train_results`.
 
 | Validation metric | Recorded value |
 | --- | ---: |
@@ -160,7 +160,7 @@ cd Nutrify
 
 **2. Start the server from the repository root.** Choose one option. [main.py](main.py) resolves `frontend/`, `model/`, and `data_exploration/` relative to the working directory.
 
-**Option A — uv (verified locally).** This starts the server in an isolated environment using the bundled models. It requires no training or separate frontend build.
+**Option A — uv (verified locally).** This starts the server in an isolated environment using the downloaded models. It requires no training or separate frontend build.
 
 ```bash
 uv run --isolated --no-project --python 3.11 --with fastapi --with uvicorn --with onnxruntime --with python-multipart --with pillow --with tensorflow --with numpy python -m uvicorn main:app --host 127.0.0.1 --port 8000
@@ -178,7 +178,14 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8000
 
 **Port 8000 busy?** Change `--port 8000` to `--port 8765` in the command you chose. Use `http://127.0.0.1:8765` in the browser, Supabase Auth settings, and test requests below.
 
-Keep all five files in [model/](model/). The camera route runs the ONNX export, but startup checks for both the `.pt` and `.onnx` files before creating the inference session.
+Model weights and USDA raw data live on [Hugging Face](https://huggingface.co/PaingLinHtike/nutrify-models), not in Git, so cloning stays fast. Download them before starting:
+
+```bash
+pip install huggingface_hub
+python scripts/download_models.py
+```
+
+Use `--include-source` for the optional `.pt` checkpoint and `--include-raw` for the USDA raw CSVs. A fresh clone will not run until the runtime models are downloaded. YOLO weights are AGPL-3.0; see the Hugging Face model card.
 
 ## Environment Configuration (.env)
 
