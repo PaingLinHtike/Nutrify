@@ -213,7 +213,6 @@ print(f"Loaded food/not-food detector from {FOOD_DETECTOR_PATH}")
 
 # The browser camera uses the ONNX export of this .pt checkpoint. ONNX Runtime
 # keeps continuous frame inference lightweight and uses the exact trained weights.
-REALTIME_MODEL_SOURCE_PATH = Path("model/realtime_food_recognition_100_foods.pt")
 REALTIME_MODEL_PATH = Path("model/realtime_food_recognition_100_foods.onnx")
 REALTIME_CLASS_NAMES_PATH = Path("model/realtime_food_recognition_100_foods_classes.txt")
 if REALTIME_CLASS_NAMES_PATH.exists():
@@ -222,16 +221,16 @@ if REALTIME_CLASS_NAMES_PATH.exists():
         REALTIME_CLASS_NAMES = exported_class_names
 
 realtime_session = None
-if REALTIME_MODEL_SOURCE_PATH.exists() and REALTIME_MODEL_PATH.exists():
+if REALTIME_MODEL_PATH.exists():
     available_providers = ort.get_available_providers()
     providers = [provider for provider in ("CUDAExecutionProvider", "CPUExecutionProvider") if provider in available_providers]
     realtime_session = ort.InferenceSession(str(REALTIME_MODEL_PATH), providers=providers)
     realtime_output_count = realtime_session.get_outputs()[0].shape[-1]
     if isinstance(realtime_output_count, int) and realtime_output_count != len(REALTIME_CLASS_NAMES):
         raise RuntimeError(f"Real-time model has {realtime_output_count} outputs, but {len(REALTIME_CLASS_NAMES)} class names are configured.")
-    print(f"Loaded real-time recognition model exported from " f"{REALTIME_MODEL_SOURCE_PATH} | providers: {providers}")
+    print(f"Loaded real-time recognition model {REALTIME_MODEL_PATH} | providers: {providers}")
 else:
-    print(f"Real-time model unavailable; expected " f"{REALTIME_MODEL_SOURCE_PATH} and {REALTIME_MODEL_PATH}")
+    print(f"Real-time model unavailable; expected {REALTIME_MODEL_PATH} (run python scripts/download_models.py)")
 
 IMG_SIZE = 380  # model input size
 
@@ -474,7 +473,7 @@ async def predict_camera_frame(file: UploadFile = File(...)):
             "nutrition": NUTRITION_DATA.get(NUTRITION_NAME_ALIASES.get(predicted_food, predicted_food)),
             "image_width": image.width,
             "image_height": image.height,
-            "recognition_model": REALTIME_MODEL_SOURCE_PATH.name,
+            "recognition_model": REALTIME_MODEL_PATH.name,
         }
     except Exception:
         logger.exception("Continuous camera prediction failed")

@@ -205,3 +205,11 @@ mobile_design/
 
 # Keep small CSVs but ignore large image datasets
 data/
+
+# Model weights live on Hugging Face: PaingLinHtike/nutrify-models
+model/*.keras
+model/*.onnx
+model/*.pt
+# USDA raw data lives on Hugging Face (download with --include-raw)
+data_exploration/data/
+.cache/
